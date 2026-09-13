@@ -1,0 +1,374 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WanderMate 🌍 — Your Smart Travel Companion</title>
+  <meta name="description" content="Plan international and India state-to-state travel with live weather, exchange rates, attractions, laws, emergency contacts, local guides, and voice translation.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Leaflet CSS for Interactive Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Header & Navigation -->
+  <header class="navbar">
+    <div class="container nav-container">
+      <a href="#" class="logo">
+        <span class="logo-icon">🌍</span> WanderMate
+      </a>
+      <div class="nav-tagline">
+        <i class="fa-solid fa-compass fa-spin-pulse" style="--fa-animation-duration: 6s;"></i> Smart Front-End Travel Companion
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero & Travel Selection Form -->
+  <section class="hero-section">
+    <div class="container">
+      <div class="hero-header">
+        <h1>Explore The World With Confidence</h1>
+        <p>Plan your journey, convert live currencies, check date-specific weather, discover attractions, and navigate local laws effortlessly.</p>
+      </div>
+
+      <!-- Main Travel Selection Card -->
+      <div class="travel-card">
+        <!-- Mode Switcher Tabs -->
+        <div class="mode-tabs">
+          <button type="button" class="tab-btn active" id="tab-intl" onclick="switchTravelMode('international')">
+            <i class="fa-solid fa-plane-departure"></i> International Travel
+          </button>
+          <button type="button" class="tab-btn" id="tab-india" onclick="switchTravelMode('india')">
+            <i class="fa-solid fa-map-location-dot"></i> India State-to-State Travel
+          </button>
+        </div>
+
+        <form id="travel-form" onsubmit="handleTravelSubmit(event)">
+          <!-- International Inputs -->
+          <div id="intl-inputs" class="form-grid">
+            <div class="form-group">
+              <label for="home-country"><i class="fa-solid fa-house"></i> Home Country</label>
+              <select id="home-country" required class="form-control">
+                <!-- Populated dynamically by JS -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="dest-country"><i class="fa-solid fa-location-dot"></i> Destination Country</label>
+              <select id="dest-country" required class="form-control" onchange="onDestCountryChange()">
+                <!-- Populated dynamically by JS -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="intl-dest-city"><i class="fa-solid fa-city"></i> Destination City</label>
+              <input type="text" id="intl-dest-city" placeholder="e.g. Paris, Tokyo, London" required class="form-control" list="intl-city-list">
+              <datalist id="intl-city-list"></datalist>
+            </div>
+          </div>
+
+          <!-- India State-to-State Inputs (Hidden by default) -->
+          <div id="india-inputs" class="form-grid hidden">
+            <div class="form-group">
+              <label for="home-state"><i class="fa-solid fa-house-user"></i> Home State</label>
+              <select id="home-state" class="form-control">
+                <!-- Populated dynamically by JS -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="dest-state"><i class="fa-solid fa-map-pin"></i> Destination State</label>
+              <select id="dest-state" class="form-control" onchange="onDestStateChange()">
+                <!-- Populated dynamically by JS -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="india-dest-city"><i class="fa-solid fa-building"></i> Destination City</label>
+              <input type="text" id="india-dest-city" placeholder="e.g. Jaipur, Mumbai, Kochi" class="form-control" list="india-city-list">
+              <datalist id="india-city-list"></datalist>
+            </div>
+          </div>
+
+          <!-- Common Date Inputs -->
+          <div class="form-grid dates-grid">
+            <div class="form-group">
+              <label for="start-date"><i class="fa-solid fa-calendar-day"></i> Travel Start Date</label>
+              <input type="date" id="start-date" required class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="end-date"><i class="fa-solid fa-calendar-check"></i> Travel End Date</label>
+              <input type="date" id="end-date" required class="form-control">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary submit-btn" id="submit-btn">
+            <i class="fa-solid fa-magnifying-glass"></i> Explore Destination
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Dashboard -->
+  <main class="container main-content" id="dashboard" style="display: none;">
+
+    <!-- Destination Overview Banner -->
+    <div class="destination-overview-banner card">
+      <div class="overview-info">
+        <span class="badge" id="travel-type-badge">International Travel</span>
+        <h2 id="destination-title">Paris, France</h2>
+        <p id="travel-dates-summary"><i class="fa-regular fa-calendar"></i> 10 Sep 2026 – 15 Sep 2026</p>
+      </div>
+      <div class="overview-stats" id="overview-stats">
+        <!-- Quick stats like coordinates, currency, capital -->
+      </div>
+    </div>
+
+    <!-- Currency & Money Calculator (International Only) -->
+    <section id="currency-section" class="section-card card">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-coins"></i> Accurate Currency & Money Calculator</h2>
+        <p class="section-sub">Live reference rates fetched directly from public exchange rate servers.</p>
+      </div>
+      <div class="currency-calculator-grid">
+        <div class="calc-input-box">
+          <div class="form-group">
+            <label for="calc-amount">Amount to Convert</label>
+            <input type="number" id="calc-amount" value="1000" min="0.01" step="any" class="form-control" oninput="calculateCurrency()">
+          </div>
+          <div class="calc-selects">
+            <div class="form-group">
+              <label for="calc-from-curr">From</label>
+              <select id="calc-from-curr" class="form-control" onchange="calculateCurrency()"></select>
+            </div>
+            <div class="calc-swap" onclick="swapCurrencies()">
+              <i class="fa-solid fa-arrow-right-arrow-left"></i>
+            </div>
+            <div class="form-group">
+              <label for="calc-to-curr">To</label>
+              <select id="calc-to-curr" class="form-control" onchange="calculateCurrency()"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="calc-result-box" id="calc-result-box">
+          <div class="result-amount-display">
+            <span class="result-from" id="result-from-text">1,000 INR =</span>
+            <span class="result-to" id="result-to-text">11.02 EUR</span>
+          </div>
+          <div class="rate-details">
+            <p><i class="fa-solid fa-chart-line"></i> Exchange Rate: <strong id="rate-ratio-text">1 INR = 0.01102 EUR</strong></p>
+            <p><i class="fa-regular fa-clock"></i> Rate Date: <span id="rate-date-text">Loading...</span></p>
+          </div>
+        </div>
+      </div>
+      <div class="disclaimer-alert">
+        <i class="fa-solid fa-circle-info"></i>
+        <span><strong>Disclaimer:</strong> Bank, credit card, and cash-exchange rates may differ from mid-market reference rates due to international transaction and conversion fees.</span>
+      </div>
+    </section>
+
+    <!-- Date-Based Weather System -->
+    <section id="weather-section" class="section-card card">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-cloud-sun-rain"></i> Date-Based Weather Forecast</h2>
+        <p class="section-sub" id="weather-subtitle">Daily weather forecast for your destination city during your chosen travel dates.</p>
+      </div>
+
+      <div id="weather-alert" class="alert-box alert-info hidden">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span id="weather-alert-msg"></span>
+      </div>
+
+      <div class="weather-grid" id="weather-cards-container">
+        <!-- Weather cards rendered dynamically by script.js -->
+      </div>
+    </section>
+
+    <!-- Interactive Map Section -->
+    <section id="map-section" class="section-card card">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-map-location"></i> Interactive Destination Map</h2>
+        <p class="section-sub">Visual geographic view centered on <span id="map-city-name">Destination City</span>.</p>
+      </div>
+      <div class="map-wrapper">
+        <div id="map"></div>
+      </div>
+    </section>
+
+    <!-- Famous Places & Tourist Attractions -->
+    <section id="attractions-section" class="section-card card">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-landmark"></i> Famous Places & Tourist Attractions</h2>
+        <p class="section-sub">Verified points of interest and landmarks sourced from public encyclopedia data.</p>
+      </div>
+      <div id="attractions-container" class="attractions-grid">
+        <!-- Attraction cards populated by script.js -->
+      </div>
+    </section>
+
+    <!-- Destination Laws & Rules for Tourists -->
+    <section id="laws-section" class="section-card card">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-scale-balanced"></i> Laws & Rules for Tourists</h2>
+        <p class="section-sub">Essential travel regulations, customs, and official legal resources.</p>
+      </div>
+      
+      <div class="laws-grid" id="laws-container">
+        <!-- Laws cards rendered by script.js -->
+      </div>
+
+      <div class="official-portal-box">
+        <i class="fa-solid fa-building-columns"></i>
+        <div>
+          <h4 id="legal-portal-title">Official Government Legal Source</h4>
+          <p id="legal-portal-desc">Access official government laws and visitor regulations for your destination.</p>
+        </div>
+        <a href="#" id="legal-portal-link" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+          Visit Official Portal <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        </a>
+      </div>
+
+      <div class="disclaimer-alert legal-disclaimer">
+        <i class="fa-solid fa-shield-halved"></i>
+        <span><strong>Legal Disclaimer:</strong> This information is provided as a travel-research tool and is not legal advice. Always verify important laws and regulations using the official government source before travelling.</span>
+      </div>
+    </section>
+
+    <!-- Emergency and Safety Information -->
+    <section id="emergency-section" class="section-card card">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-shield-cat"></i> Emergency & Safety Information</h2>
+        <p class="section-sub">Crucial emergency contact numbers and travel safety awareness guidelines.</p>
+      </div>
+
+      <div class="emergency-grid">
+        <div class="emergency-numbers-box">
+          <h3><i class="fa-solid fa-phone-flip"></i> Emergency Hotlines</h3>
+          <div class="numbers-list" id="emergency-numbers-list">
+            <!-- Numbers populated dynamically -->
+          </div>
+        </div>
+
+        <div class="safety-awareness-box">
+          <h3><i class="fa-solid fa-triangle-exclamation"></i> Travel Safety Awareness</h3>
+          <div class="safety-tips-list" id="safety-tips-list">
+            <!-- Safety tips populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Local Guides Section -->
+    <section id="guides-section" class="section-card card">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-user-ninja"></i> Guide Here</h2>
+        <p class="section-sub">Looking for a local guide or organised tour? Check currently available guide and tour options for your destination.</p>
+      </div>
+      <div class="guide-box">
+        <div class="guide-content">
+          <i class="fa-solid fa-person-hiking guide-icon"></i>
+          <div>
+            <h3>Discover Verified Local Tours & Guides</h3>
+            <p>Connect with licensed local experts, walking tours, and cultural guides in <strong id="guide-city-name">Paris</strong>.</p>
+          </div>
+        </div>
+        <a id="find-guide-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-lg">
+          <i class="fa-solid fa-magnifying-glass-location"></i> Find a Guide
+        </a>
+      </div>
+      <div id="guide-notice" class="guide-notice">
+        <i class="fa-solid fa-circle-check"></i> Real-time directory query — no synthetic guide profiles are displayed.
+      </div>
+    </section>
+
+    <!-- Translator with Voice-to-Text -->
+    <section id="translator-section" class="section-card card">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-language"></i> Quick Travel Translator</h2>
+        <p class="section-sub">Translate phrases with live browser speech recognition input.</p>
+      </div>
+
+      <div class="translator-grid">
+        <!-- Input Column -->
+        <div class="translator-col">
+          <div class="form-group">
+            <label for="trans-src-lang">Source Language</label>
+            <select id="trans-src-lang" class="form-control">
+              <option value="en" selected>English</option>
+              <option value="hi">Hindi</option>
+              <option value="fr">French</option>
+              <option value="es">Spanish</option>
+              <option value="de">German</option>
+              <option value="ja">Japanese</option>
+              <option value="zh">Chinese</option>
+              <option value="ar">Arabic</option>
+              <option value="ru">Russian</option>
+              <option value="it">Italian</option>
+            </select>
+          </div>
+          <div class="textarea-wrapper">
+            <textarea id="trans-input" rows="4" class="form-control" placeholder="Type text here or click the microphone to speak..."></textarea>
+            <button type="button" id="mic-btn" class="mic-btn" title="Click to speak" onclick="toggleSpeechRecognition()">
+              <i class="fa-solid fa-microphone"></i>
+            </button>
+          </div>
+          <div id="speech-status" class="speech-status">Click microphone icon to activate voice input</div>
+          <button type="button" class="btn btn-primary" onclick="translateText()">
+            <i class="fa-solid fa-arrow-rotate-right"></i> Translate Phrase
+          </button>
+        </div>
+
+        <!-- Output Column -->
+        <div class="translator-col">
+          <div class="form-group">
+            <label for="trans-tgt-lang">Destination Language</label>
+            <select id="trans-tgt-lang" class="form-control">
+              <option value="fr" selected>French</option>
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="es">Spanish</option>
+              <option value="de">German</option>
+              <option value="ja">Japanese</option>
+              <option value="zh">Chinese</option>
+              <option value="ar">Arabic</option>
+              <option value="ru">Russian</option>
+              <option value="it">Italian</option>
+            </select>
+          </div>
+          <div class="translation-output-box" id="trans-output">
+            <em>Translation will appear here...</em>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-content">
+      <p><strong>WanderMate 🌍</strong> — Built with Vanilla HTML, CSS & JavaScript.</p>
+      <p class="footer-sub">All data fetched dynamically via public internet APIs. Designed for seamless tourist planning.</p>
+    </div>
+  </footer>
+
+  <!-- Leaflet JS for Interactive Map -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Application Script -->
+  <script src="script.js"></script>
+</body>
+</html>
